@@ -1,0 +1,347 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+import { Picker } from '@react-native-picker/picker';
+import { productAPI } from '../../services/api';
+
+const AddProductScreen = ({ navigation }) => {
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    category: 'grains',
+    price: '',
+    unit: 'kg',
+    availableQty: '',
+    description: '',
+    imageUrl: '',
+  });
+
+  const categories = [
+    { label: 'Grains & Cereals', value: 'grains' },
+    { label: 'Oils & Ghee', value: 'oils' },
+    { label: 'Personal Care', value: 'personal_care' },
+    { label: 'Spices & Masalas', value: 'spices' },
+    { label: 'Pulses & Lentils', value: 'pulses' },
+    { label: 'Dairy Products', value: 'dairy' },
+    { label: 'Beverages', value: 'beverages' },
+    { label: 'Healthy Snacks', value: 'snacks' },
+    { label: 'Cleaning Products', value: 'cleaning' },
+    { label: 'Other Products', value: 'other' },
+  ];
+
+  const units = [
+    { label: 'Kilogram (kg)', value: 'kg' },
+    { label: 'Gram (gm)', value: 'gm' },
+    { label: 'Liter (ltr)', value: 'ltr' },
+    { label: 'Milliliter (ml)', value: 'ml' },
+    { label: 'Piece', value: 'piece' },
+    { label: 'Pack', value: 'pack' },
+  ];
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const validateForm = () => {
+    if (!formData.name.trim()) {
+      Alert.alert('Error', 'Please enter product name');
+      return false;
+    }
+    if (!formData.price.trim()) {
+      Alert.alert('Error', 'Please enter product price');
+      return false;
+    }
+    if (isNaN(formData.price) || parseFloat(formData.price) <= 0) {
+      Alert.alert('Error', 'Please enter a valid price');
+      return false;
+    }
+    if (!formData.availableQty.trim()) {
+      Alert.alert('Error', 'Please enter available quantity');
+      return false;
+    }
+    if (isNaN(formData.availableQty) || parseInt(formData.availableQty) < 0) {
+      Alert.alert('Error', 'Please enter a valid quantity');
+      return false;
+    }
+    return true;
+  };
+
+  const handleAddProduct = async () => {
+    if (!validateForm()) return;
+
+    setLoading(true);
+    try {
+      const productData = {
+        ...formData,
+        price: parseFloat(formData.price),
+        availableQty: parseInt(formData.availableQty),
+      };
+
+      const response = await productAPI.create(productData);
+      
+      if (response.data.success) {
+        Alert.alert(
+          'Success',
+          'Product added successfully!',
+          [
+            {
+              text: 'Add Another',
+              onPress: () => {
+                setFormData({
+                  name: '',
+                  category: 'grains',
+                  price: '',
+                  unit: 'kg',
+                  availableQty: '',
+                  description: '',
+                  imageUrl: '',
+                });
+              },
+            },
+            {
+              text: 'View Inventory',
+              onPress: () => navigation.navigate('Inventory'),
+            },
+          ]
+        );
+      }
+    } catch (error) {
+      console.error('Add product error:', error);
+      const message = error.response?.data?.message || 'Failed to add product. Please try again.';
+      Alert.alert('Error', message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backButtonText}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Add Product</Text>
+      </View>
+
+      <ScrollView style={styles.content}>
+        <View style={styles.form}>
+          {/* Product Name */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Product Name *</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.name}
+              onChangeText={(text) => handleInputChange('name', text)}
+              placeholder="Enter product name"
+            />
+          </View>
+
+          {/* Category */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Category *</Text>
+            <View style={styles.pickerContainer}>
+              <Picker
+                selectedValue={formData.category}
+                onValueChange={(value) => handleInputChange('category', value)}
+                style={styles.picker}
+              >
+                {categories.map(cat => (
+                  <Picker.Item key={cat.value} label={cat.label} value={cat.value} />
+                ))}
+              </Picker>
+            </View>
+          </View>
+
+          {/* Price and Unit */}
+          <View style={styles.row}>
+            <View style={styles.halfInput}>
+              <Text style={styles.label}>Price *</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.price}
+                onChangeText={(text) => handleInputChange('price', text)}
+                placeholder="0.00"
+                keyboardType="numeric"
+              />
+            </View>
+            
+            <View style={styles.halfInput}>
+              <Text style={styles.label}>Unit *</Text>
+              <View style={styles.pickerContainer}>
+                <Picker
+                  selectedValue={formData.unit}
+                  onValueChange={(value) => handleInputChange('unit', value)}
+                  style={styles.picker}
+                >
+                  {units.map(unit => (
+                    <Picker.Item key={unit.value} label={unit.label} value={unit.value} />
+                  ))}
+                </Picker>
+              </View>
+            </View>
+          </View>
+
+          {/* Available Quantity */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Available Quantity *</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.availableQty}
+              onChangeText={(text) => handleInputChange('availableQty', text)}
+              placeholder="Enter quantity"
+              keyboardType="numeric"
+            />
+          </View>
+
+          {/* Description */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={formData.description}
+              onChangeText={(text) => handleInputChange('description', text)}
+              placeholder="Enter product description (optional)"
+              multiline
+              numberOfLines={4}
+            />
+          </View>
+
+          {/* Image URL */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Image URL</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.imageUrl}
+              onChangeText={(text) => handleInputChange('imageUrl', text)}
+              placeholder="Enter image URL (optional)"
+            />
+          </View>
+
+          {/* Add Product Button */}
+          <TouchableOpacity
+            style={[styles.addButton, loading && styles.addButtonDisabled]}
+            onPress={handleAddProduct}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.addButtonText}>Add Product</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  header: {
+    backgroundColor: '#1976d2',
+    padding: 20,
+    paddingTop: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backButton: {
+    marginRight: 15,
+  },
+  backButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  headerTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+  },
+  form: {
+    backgroundColor: '#fff',
+    margin: 15,
+    padding: 20,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  inputContainer: {
+    marginBottom: 20,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  halfInput: {
+    flex: 0.48,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#333',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: '#f9f9f9',
+  },
+  textArea: {
+    height: 100,
+    textAlignVertical: 'top',
+  },
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    backgroundColor: '#f9f9f9',
+  },
+  picker: {
+    height: 50,
+  },
+  addButton: {
+    backgroundColor: '#1976d2',
+    padding: 15,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  addButtonDisabled: {
+    backgroundColor: '#90caf9',
+  },
+  addButtonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+});
+
+export default AddProductScreen;
